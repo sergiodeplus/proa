@@ -218,7 +218,7 @@ export const Portfolio = ({ student, settings, levels, assessments, onBack }) =>
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-40">
       {/* Cabeçalho */}
       <div className="bg-blue-600 text-white p-4">
         <div className="flex items-center justify-between">

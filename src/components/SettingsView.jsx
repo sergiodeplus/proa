@@ -35,7 +35,7 @@ export const SettingsView = ({ settings, onSettingsChange, onBack, onSave }) => 
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-40">
       <div className="bg-blue-600 text-white p-4">
         <div className="flex items-center space-x-3">
           <button

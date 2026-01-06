@@ -85,6 +85,18 @@ function App() {
   useEffect(() => {
     loadData();
     setupPWA();
+    
+    // Verificar se já está instalado
+    const checkIfInstalled = () => {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+      const isPWA = window.navigator.standalone === true || isStandalone;
+      
+      if (isPWA) {
+        setShowInstallButton(false);
+      }
+    };
+    
+    checkIfInstalled();
   }, []);
 
   const loadData = async () => {
@@ -105,28 +117,106 @@ function App() {
     // Verificar se está rodando em HTTPS ou localhost
     const isSecureContext = window.isSecureContext || location.hostname === 'localhost';
     
-    if (isSecureContext) {
+    console.log('PWA Setup - Secure Context:', isSecureContext);
+    console.log('PWA Setup - Hostname:', location.hostname);
+    console.log('PWA Setup - Protocol:', location.protocol);
+    
+    // Limpar instalação existente se houver
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(registrations => {
+        registrations.forEach(registration => {
+          console.log('Service Worker registrado:', registration.scope);
+        });
+      });
+    }
+    
+    // Verificar se já está instalado
+    const isInstalled = window.matchMedia('(display-mode: standalone)').matches;
+    console.log('PWA Setup - Já instalado:', isInstalled);
+    
+    if (!isInstalled && isSecureContext) {
+      // Evento de instalação
       window.addEventListener('beforeinstallprompt', (e) => {
+        console.log('PWA Install Prompt detectado:', e);
         e.preventDefault();
         setInstallPrompt(e);
         setShowInstallButton(true);
       });
+      
+      // Fallback para Android
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready.then(registration => {
+          console.log('Service Worker ready');
+          
+          // Tenta detectar suporte a instalação
+          if (registration.installing) {
+            console.log('Service Worker installing');
+          }
+        });
+      }
     }
     
-    // Detectar se já está instalado
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
-      navigator.serviceWorker.ready.then(registration => {
-        console.log('Service Worker ready');
-      });
+    // Mostrar botão de instalação manual após 3 segundos (fallback)
+    if (!isInstalled && isSecureContext) {
+      setTimeout(() => {
+        console.log('PWA Setup - Fallback timeout ativado');
+        if (!installPrompt && !showInstallButton) {
+          console.log('PWA Setup - Forçando exibição do botão');
+          setShowInstallButton(true);
+        }
+      }, 3000);
     }
   };
 
   const handleInstallApp = async () => {
+    console.log('PWA Install - Tentando instalar...');
+    console.log('PWA Install - InstallPrompt disponível:', !!installPrompt);
+    
     if (installPrompt) {
-      const result = await installPrompt.prompt();
-      setInstallPrompt(null);
-      setShowInstallButton(false);
+      try {
+        const result = await installPrompt.prompt();
+        console.log('PWA Install - Resultado:', result);
+        setInstallPrompt(null);
+        setShowInstallButton(false);
+        
+        // Verificar se foi instalado
+        if (result.outcome === 'accepted') {
+          console.log('PWA Install - Instalação aceita');
+          // Mostrar mensagem de sucesso
+          alert('🎉 Aplicativo instalado com sucesso! Verifique sua tela inicial.');
+        }
+      } catch (error) {
+        console.error('PWA Install - Erro na instalação:', error);
+        // Fallback: mostrar instruções manuais
+        showManualInstallInstructions();
+      }
+    } else {
+      console.log('PWA Install - Usando fallback manual');
+      showManualInstallInstructions();
     }
+  };
+  
+  const showManualInstallInstructions = () => {
+    const userAgent = navigator.userAgent;
+    let instructions = '';
+    
+    if (/Android/i.test(userAgent)) {
+      instructions = `📱 Para instalar no Android:
+1. Clique no menu ⋮ (três pontos) no navegador
+2. Selecione "Instalar aplicativo" ou "Adicionar à tela inicial"
+3. Confirme a instalação`;
+    } else if (/iPhone|iPad|iPod/i.test(userAgent)) {
+      instructions = `🍎 Para instalar no iPhone/iPad:
+1. Clique no botão de compartilhar ⬆️ na barra inferior
+2. Role para baixo e selecione "Adicionar à Tela de Início"
+3. Confirme clicando em "Adicionar"`;
+    } else {
+      instructions = `💻 Para instalar no desktop:
+1. Clique no ícone de instalação 🔽 na barra de endereço
+2. Clique em "Instalar" na janela que aparecer`;
+    }
+    
+    alert(instructions);
   };
 
   const handleAddStudent = async () => {
@@ -239,14 +329,14 @@ function App() {
       )}
       
       {showInstallButton && (
-        <div className="mt-2 bg-yellow-500 text-blue-900 px-3 py-2 rounded-lg text-sm font-medium">
+        <div className="mt-2 bg-gradient-to-r from-yellow-400 to-yellow-500 text-blue-900 px-4 py-3 rounded-lg text-sm font-medium shadow-lg animate-pulse">
           <button
             onClick={handleInstallApp}
-            className="hover:bg-yellow-400 transition-colors"
+            className="w-full hover:from-yellow-300 hover:to-yellow-400 transition-all transform hover:scale-105"
           >
-            📱 Instalar Aplicativo no Celular
+            📱 <span className="font-bold">Instalar Aplicativo</span>
+            <span className="block text-xs mt-1 opacity-90">Adicionar à tela inicial do celular</span>
           </button>
-          <p className="text-xs mt-1 opacity-90">Clique para adicionar à tela inicial</p>
         </div>
       )}
     </header>
@@ -263,7 +353,7 @@ function App() {
   );
 
   const renderBottomBar = () => (
-    <div className="fixed bottom-20 left-0 right-0 bg-white border-t border-gray-200 p-2 flex justify-around">
+    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-2 flex justify-around z-50">
       <button
         onClick={() => setCurrentView('students')}
         className={`flex items-center space-x-1 px-3 py-2 rounded-lg text-sm ${
@@ -305,7 +395,7 @@ function App() {
   );
 
   const renderStudentList = () => (
-    <div className="pb-24">
+    <div className="pb-40">
       <div className="p-4">
         <div className="flex items-center justify-between mb-4">
           <input

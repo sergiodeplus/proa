@@ -420,7 +420,7 @@ export const AssessmentWizard = ({ student, levels, onComplete, onBack }) => {
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-40">
       <div className="bg-blue-600 text-white p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
