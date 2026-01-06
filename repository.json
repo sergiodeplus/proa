@@ -1,0 +1,16 @@
+{
+  "name": "proa",
+  "version": "1.0.0",
+  "description": "PROA - Prática de Orientação na Alfabetização. PWA para diagnóstico psicogenético e intervenções didáticas.",
+  "keywords": ["education", "literacy", "pwa", "react", "assessment", "alfabetização", "psicogênese"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sergiodeplus/proa.git"
+  },
+  "homepage": "https://proa.sergiodeplus.dev",
+  "author": "Prof. Sérgio <sergio@sergiodeplus.dev>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
