@@ -1,0 +1,14 @@
+<!-- Screenshots for PWA Store -->
+<!-- These should be actual screenshots of your app -->
+
+<!-- Wide screenshot (desktop/tablet) -->
+<!-- Generate by taking screenshot of your app at 1280x720 -->
+<svg width="1280" height="720" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1280" height="720" fill="#2563eb"/>
+  <text x="640" y="360" text-anchor="middle" fill="white" font-size="48" font-family="Arial">
+    PROA - Prática de Orientação na Alfabetização
+  </text>
+  <text x="640" y="420" text-anchor="middle" fill="white" font-size="24" font-family="Arial">
+    App para diagnóstico psicogenético
+  </text>
+</svg>

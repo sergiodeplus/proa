@@ -15,24 +15,32 @@ export default defineConfig({
         theme_color: '#2563eb',
         background_color: '#ffffff',
         display: 'standalone',
+        display_override: ['window-controls-overlay', 'standalone', 'minimal-ui'],
         orientation: 'portrait',
         scope: '/',
         start_url: '/',
+        id: '/?source=pwa',
+        lang: 'pt-BR',
+        dir: 'ltr',
+        categories: ['education', 'productivity'],
         icons: [
           {
             src: 'pwa-64x64.png',
             sizes: '64x64',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'pwa-192x192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'pwa-512x512.png',
             sizes: '512x512',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'pwa-512x512.png',
@@ -48,8 +56,35 @@ export default defineConfig({
             description: 'Iniciar nova avaliação de aluno',
             url: '/assessment',
             icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }]
+          },
+          {
+            name: 'Meus Alunos',
+            short_name: 'Alunos',
+            description: 'Ver lista de alunos',
+            url: '/',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }]
           }
-        ]
+        ],
+        screenshots: [
+          {
+            src: 'screenshot1.png',
+            sizes: '1280x720',
+            type: 'image/png',
+            form_factor: 'wide'
+          },
+          {
+            src: 'screenshot2.png',
+            sizes: '390x844',
+            type: 'image/png',
+            form_factor: 'narrow'
+          }
+        ],
+        edge_side_panel: {
+          preferred_width: 400
+        },
+        launch_handler: {
+          client_mode: 'navigate-existing'
+        }
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],

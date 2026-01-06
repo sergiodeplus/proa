@@ -1,0 +1,11 @@
+<!-- Narrow screenshot (mobile) -->
+<!-- Generate by taking screenshot of your app at 390x844 -->
+<svg width="390" height="844" xmlns="http://www.w3.org/2000/svg">
+  <rect width="390" height="844" fill="#2563eb"/>
+  <text x="195" y="400" text-anchor="middle" fill="white" font-size="24" font-family="Arial">
+    PROA
+  </text>
+  <text x="195" y="440" text-anchor="middle" fill="white" font-size="16" font-family="Arial">
+    Alfabetização
+  </text>
+</svg>

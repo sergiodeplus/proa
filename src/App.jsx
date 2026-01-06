@@ -121,79 +121,132 @@ function App() {
     console.log('PWA Setup - Hostname:', location.hostname);
     console.log('PWA Setup - Protocol:', location.protocol);
     
-    // Limpar instalação existente se houver
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(registrations => {
-        registrations.forEach(registration => {
-          console.log('Service Worker registrado:', registration.scope);
+    // Verificar se já está instalado (multiple display modes)
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+    const isFullscreen = window.matchMedia('(display-mode: fullscreen)').matches;
+    const isMinimalUI = window.matchMedia('(display-mode: minimal-ui)').matches;
+    const isInstalled = isStandalone || isFullscreen || isMinimalUI;
+    
+    console.log('PWA Setup - Modo display:', {
+      standalone: isStandalone,
+      fullscreen: isFullscreen,
+      minimalUI: isMinimalUI,
+      installed: isInstalled
+    });
+    
+    // Detectar se foi iniciado da PWA
+    const isPWA = window.matchMedia('(display-mode: standalone)').matches || 
+                  window.navigator.standalone === true ||
+                  document.referrer.includes('android-app://');
+    
+    console.log('PWA Setup - Iniciado como PWA:', isPWA);
+    
+    // Service Worker setup
+    if ('serviceWorker' in navigator && isSecureContext) {
+      navigator.serviceWorker.register('/sw.js').then(registration => {
+        console.log('Service Worker registrado com sucesso:', registration.scope);
+        
+        // Check for updates
+        registration.addEventListener('updatefound', () => {
+          console.log('Nova versão do Service Worker encontrada');
+          const newWorker = registration.installing;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              console.log('Nova versão disponível - recarregando...');
+              window.location.reload();
+            }
+          });
         });
+      }).catch(error => {
+        console.error('Erro ao registrar Service Worker:', error);
       });
     }
     
-    // Verificar se já está instalado
-    const isInstalled = window.matchMedia('(display-mode: standalone)').matches;
-    console.log('PWA Setup - Já instalado:', isInstalled);
-    
+    // PWA Install prompt
     if (!isInstalled && isSecureContext) {
-      // Evento de instalação
+      // Escutar evento de instalação nativo
       window.addEventListener('beforeinstallprompt', (e) => {
         console.log('PWA Install Prompt detectado:', e);
         e.preventDefault();
         setInstallPrompt(e);
         setShowInstallButton(true);
+        
+        // Salvar o prompt para uso posterior
+        window.deferredPrompt = e;
       });
       
-      // Fallback para Android
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.ready.then(registration => {
-          console.log('Service Worker ready');
-          
-          // Tenta detectar suporte a instalação
-          if (registration.installing) {
-            console.log('Service Worker installing');
-          }
-        });
-      }
+      // Detectar suporte a instalação
+      const supportsInstall = 'beforeinstallprompt' in window;
+      console.log('PWA Setup - Suporte a instalação:', supportsInstall);
     }
     
-    // Mostrar botão de instalação manual após 3 segundos (fallback)
+    // Fallback manual mais inteligente
     if (!isInstalled && isSecureContext) {
       setTimeout(() => {
         console.log('PWA Setup - Fallback timeout ativado');
         if (!installPrompt && !showInstallButton) {
-          console.log('PWA Setup - Forçando exibição do botão');
-          setShowInstallButton(true);
+          // Verificar diferentes critérios para mostrar botão
+          const userEngaged = document.hasFocus();
+          const scrolled = window.scrollY > 0;
+          const timeOnPage = performance.now() > 2000;
+          
+          if (userEngaged || scrolled || timeOnPage) {
+            console.log('PWA Setup - Mostrando botão de instalação manual');
+            setShowInstallButton(true);
+          }
         }
-      }, 3000);
+      }, 5000);
     }
+    
+    // Listener para mudança de display mode
+    window.addEventListener('appinstalled', () => {
+      console.log('PWA instalada com sucesso!');
+      setInstallPrompt(null);
+      setShowInstallButton(false);
+      
+      // Mostrar notificação de sucesso
+      setTimeout(() => {
+        alert('🎉 PROA instalado com sucesso!\n\nEncontre o app na sua tela inicial.');
+      }, 1000);
+    });
   };
 
   const handleInstallApp = async () => {
     console.log('PWA Install - Tentando instalar...');
     console.log('PWA Install - InstallPrompt disponível:', !!installPrompt);
     
+    // Tentar usar o prompt nativo primeiro
     if (installPrompt) {
       try {
+        console.log('PWA Install - Usando prompt nativo');
         const result = await installPrompt.prompt();
         console.log('PWA Install - Resultado:', result);
+        
+        // Limpar o prompt após uso
         setInstallPrompt(null);
         setShowInstallButton(false);
+        window.deferredPrompt = null;
         
-        // Verificar se foi instalado
+        // Verificar resultado
         if (result.outcome === 'accepted') {
           console.log('PWA Install - Instalação aceita');
-          // Mostrar mensagem de sucesso
-          alert('🎉 Aplicativo instalado com sucesso! Verifique sua tela inicial.');
+          // Esperar um pouco antes de mostrar mensagem
+          setTimeout(() => {
+            alert('🎉 PROA instalado com sucesso!\n\nO app agora aparece na sua tela inicial como um aplicativo nativo.');
+          }, 2000);
+        } else {
+          console.log('PWA Install - Instalação recusada pelo usuário');
+          setShowInstallButton(true); // Mostrar botão novamente se recusou
         }
+        return;
       } catch (error) {
-        console.error('PWA Install - Erro na instalação:', error);
-        // Fallback: mostrar instruções manuais
-        showManualInstallInstructions();
+        console.error('PWA Install - Erro no prompt nativo:', error);
       }
-    } else {
-      console.log('PWA Install - Usando fallback manual');
-      showManualInstallInstructions();
     }
+    
+    // Fallback para instalação manual
+    console.log('PWA Install - Usando fallback manual');
+    showManualInstallInstructions();
   };
   
   const showManualInstallInstructions = () => {
@@ -201,19 +254,55 @@ function App() {
     let instructions = '';
     
     if (/Android/i.test(userAgent)) {
-      instructions = `📱 Para instalar no Android:
-1. Clique no menu ⋮ (três pontos) no navegador
-2. Selecione "Instalar aplicativo" ou "Adicionar à tela inicial"
-3. Confirme a instalação`;
+      instructions = `📱 INSTALAR NO ANDROID (como app nativo):
+
+MÉTODO 1 - Navegador Chrome:
+1. Clique no menu ⋮ (três pontos) → "Instalar aplicativo"
+2. Confirme "Instalar"
+3. O app aparece na sua tela inicial!
+
+MÉTODO 2 - Qualquer navegador:
+1. Clique no menu ⋮ → "Adicionar à tela inicial"
+2. Nome: PROA
+3. Confirme "Adicionar"
+
+✅ Depois de instalado: 
+- Abra diretamente da tela inicial
+- Funciona offline completamente
+- Sem barra de endereço do navegador
+- Aparência de app nativo`;
+      
     } else if (/iPhone|iPad|iPod/i.test(userAgent)) {
-      instructions = `🍎 Para instalar no iPhone/iPad:
-1. Clique no botão de compartilhar ⬆️ na barra inferior
-2. Role para baixo e selecione "Adicionar à Tela de Início"
-3. Confirme clicando em "Adicionar"`;
+      instructions = `🍎 INSTALAR NO IPHONE/IPAD (como app nativo):
+
+1. Clique no botão de compartilhar ⬆️ (barra inferior)
+2. Role para baixo até "Adicionar à Tela de Início"
+3. Nome: PROA
+4. Confirme "Adicionar"
+
+✅ Depois de instalado:
+- Toque no ícone PROA na tela inicial
+- Funciona offline
+- Acesso rápido como app nativo
+- Interface fullscreen`;
+      
     } else {
-      instructions = `💻 Para instalar no desktop:
+      instructions = `💻 INSTALAR NO DESKTOP (como app nativo):
+
+MÉTODO 1 - Chrome/Edge:
 1. Clique no ícone de instalação 🔽 na barra de endereço
-2. Clique em "Instalar" na janela que aparecer`;
+2. Clique "Instalar"
+3. Confirme o nome: PROA
+
+MÉTODO 2 - Menu:
+1. Menu ⋯ → "Instalar PROA como aplicativo"
+2. Confirme a instalação
+
+✅ Depois de instalado:
+- Acesso pelo Menu Iniciar/Applications
+- Funciona offline
+- Janela dedicada (sem navegador)
+- Atalho na área de trabalho`;
     }
     
     alert(instructions);
